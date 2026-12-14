@@ -128,6 +128,7 @@ class Module extends AbstractModule
         $connection->executeStatement('DROP TABLE IF EXISTS `session_noemptysession_new`');
         $connection->executeStatement('CREATE TABLE `session_noemptysession_new` LIKE `session`');
         $this->addIndexModified('session_noemptysession_new');
+
         // A previous table may remain when the background drop failed.
         $connection->executeStatement('DROP TABLE IF EXISTS `session_noemptysession_old`');
         $connection->executeStatement('RENAME TABLE `session` TO `session_noemptysession_old`, `session_noemptysession_new` TO `session`');
@@ -152,8 +153,9 @@ class Module extends AbstractModule
     {
         /** @var \Doctrine\DBAL\Connection $connection */
         $connection = $this->getServiceLocator()->get('Omeka\Connection');
-        $exists = $connection->executeQuery(
-            "SHOW INDEX FROM `$table` WHERE `Column_name` = 'modified'"
+        $exists = $connection->executeQuery(<<<'SQL'
+            SHOW INDEX FROM `$table` WHERE `Column_name` = 'modified'
+            SQL
         )->fetchOne();
         if (!$exists) {
             $connection->executeStatement("ALTER TABLE `$table` ADD INDEX `modified` (`modified`)");
@@ -169,10 +171,11 @@ class Module extends AbstractModule
     {
         /** @var \Doctrine\DBAL\Connection $connection */
         $connection = $this->getServiceLocator()->get('Omeka\Connection');
-        $stats = $connection->executeQuery(
-            'SELECT `TABLE_ROWS`, `DATA_LENGTH` + `INDEX_LENGTH`, `DATA_FREE`
+        $stats = $connection->executeQuery(<<<'SQL'
+            SELECT `TABLE_ROWS`, `DATA_LENGTH` + `INDEX_LENGTH`, `DATA_FREE`
             FROM `information_schema`.`TABLES`
-            WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = "session"'
+            WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = "session"
+            SQL
         )->fetchNumeric() ?: [0, 0, 0];
         return [
             'rows' => (int) $stats[0],
