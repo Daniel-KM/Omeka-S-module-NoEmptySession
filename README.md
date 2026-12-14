@@ -51,6 +51,27 @@ it to get off to a good start.
 Omeka won't create session, but some modules and themes store data in cookie in
 all pages and, in that case, this module is useless.
 
+The module replaces the database save handler of the sessions by the same one,
+whose destruction succeeds when the session was not saved: on login, the session
+is regenerated, and php closes it without saving it when the destruction of the
+previous one fails, so the user would not be logged in, for example after the
+return from an identity provider (module Single Sign-On). A save handler set in
+the file `config/local.config.php` takes precedence.
+
+### Concurrent requests
+
+The module locks the session during the request, like the default sessions of
+php, because the database save handler of Omeka does not: when two requests of
+the same user run at the same time, for example in two tabs, the last one to end
+overwrites the session saved by the other one, so a form may be rejected with
+the message "Invalid or missing CSRF token". A request waits at most 10 seconds
+for the session, then it goes on without lock.
+
+To avoid to wait, the session is released early on routes that only read it:
+files served by module Access, state of jobs of module Log, internal api and
+iiif servers (images, media and manifests). Other routes can be added with the
+key `[noemptysession][read_only_routes]` in the file `config/local.config.php`.
+
 ### For module developers
 
 It is recommended to avoid to store a value when it is useless.
