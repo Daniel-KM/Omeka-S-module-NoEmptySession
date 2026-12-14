@@ -35,6 +35,17 @@ class Module extends AbstractModule
         );
     }
 
+    public function onBootstrap(MvcEvent $event): void
+    {
+        parent::onBootstrap($event);
+        // After the routing and the authentication of the core.
+        $event->getApplication()->getEventManager()->attach(
+            MvcEvent::EVENT_ROUTE,
+            [new Mvc\ReadOnlySessionListener(), 'onRoute'],
+            -1000
+        );
+    }
+
     public function getConfig()
     {
         return include __DIR__ . '/config/module.config.php';

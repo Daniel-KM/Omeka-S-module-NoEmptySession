@@ -17,6 +17,11 @@ use Omeka\Session\SaveHandler\Db as OmekaDb;
 class Db extends OmekaDb
 {
     /**
+     * Maximum seconds to wait for the session used by another request.
+     */
+    const LOCK_TIMEOUT = 10;
+
+    /**
      * @var string|null
      */
     protected $sessionLockName;
@@ -52,7 +57,7 @@ class Db extends OmekaDb
         }
         $this->unlockSession();
         try {
-            if ($this->conn->fetchOne('SELECT GET_LOCK(?, 30)', [$name])) {
+            if ($this->conn->fetchOne('SELECT GET_LOCK(?, ?)', [$name, static::LOCK_TIMEOUT])) {
                 $this->sessionLockName = $name;
             }
         } catch (\Throwable $e) {
